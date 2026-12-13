@@ -1,0 +1,13 @@
+# Example Remote State Backend Configuration (S3 + Native State Locking)
+# Copy this file to backend.tf and replace <ACCOUNT_ID> before running `terraform init -migrate-state`
+# for team/production environments.
+
+# terraform {
+#   backend "s3" {
+#     bucket       = "uc08-devsecops-tfstate-<ACCOUNT_ID>"
+#     key          = "devsecops/terraform.tfstate"
+#     region       = "us-east-1"
+#     encrypt      = true
+#     use_lockfile = true
+#   }
+# }
