@@ -1,5 +1,5 @@
 # Hardened multi-stage Dockerfile for UC08 Secure DevSecOps Pipeline
-FROM node:22-alpine AS builder
+FROM node:22-alpine3.22 AS builder
 
 WORKDIR /build
 
@@ -8,7 +8,7 @@ RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit
 
 COPY src/ ./src/
 
-FROM node:22-alpine AS runtime
+FROM node:22-alpine3.22 AS runtime
 
 ENV NODE_ENV=production \
     PORT=3000

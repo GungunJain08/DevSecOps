@@ -36,7 +36,6 @@ def wait_for_inspector_scan(repo_name: str, image_digest: str, timeout_s: int, i
     filter_criteria = json.dumps(
         {
             "ecrRepositoryName": [{"comparison": "EQUALS", "value": repo_name}],
-            "ecrImageTags": [],
             "resourceType": [{"comparison": "EQUALS", "value": "AWS_ECR_CONTAINER_IMAGE"}],
         }
     )
@@ -45,14 +44,17 @@ def wait_for_inspector_scan(repo_name: str, image_digest: str, timeout_s: int, i
         try:
             cov = run_aws_json(["inspector2", "list-coverage", "--filter-criteria", filter_criteria])
             for item in cov.get("coveredResources", []):
+                resource_id = item.get("resourceId", "")
                 meta = item.get("resourceMetadata", {}).get("ecrImage", {})
-                if meta.get("imageHash") == image_digest:
+                if meta.get("imageHash") == image_digest or resource_id.endswith(f"/{image_digest}"):
                     scan_status = item.get("scanStatus", {})
                     status_code = scan_status.get("statusCode", "UNKNOWN")
                     reason = scan_status.get("reason", "")
                     print(f"Inspector coverage for {image_digest}: status={status_code} ({reason})")
                     if status_code == "ACTIVE":
                         return "ACTIVE"
+                    if status_code == "INACTIVE" and reason in ("UNSUPPORTED_OS", "UNSUPPORTED_IMAGE"):
+                        return f"INACTIVE:{reason}"
         except RuntimeError as exc:
             print(f"Waiting for Inspector coverage ({exc})...")
 
