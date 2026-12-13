@@ -51,6 +51,22 @@ flowchart LR
     Stage4 -.->|"Reports & Alarms"| CW
 ```
 
+### Architecture & Security Diagrams
+
+> See [`docs/system-architecture-and-viva-guide.md`](docs/system-architecture-and-viva-guide.md) for the complete AWS service breakdown, Well-Architected mapping, cost estimate, rollback guide, and viva Q&As.
+
+#### End-to-End AWS DevSecOps CI/CD Architecture
+![End-to-End AWS DevSecOps Architecture](docs/architecture-diagram.png)
+
+#### Security Gates & Policy Enforcement Flow
+![Security Gates & Policy Enforcement Flow](docs/security-gates-diagram.png)
+
+#### Multi-Stage Docker Hardening & Runtime Secrets Injection
+![Container Hardening & Runtime Secrets Injection](docs/container-secrets-diagram.png)
+
+#### Multi-AZ Network Topology, Environment Parity & Cost Optimization
+![Multi-AZ Network Topology & Cost Optimization](docs/network-cost-diagram.png)
+
 ---
 
 ## 2. Repository Structure
