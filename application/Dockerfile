@@ -1,5 +1,5 @@
 # Hardened multi-stage Dockerfile for UC08 Secure DevSecOps Pipeline
-FROM node:22-alpine3.23 AS builder
+FROM node:26-alpine3.23 AS builder
 
 WORKDIR /build
 
@@ -8,16 +8,17 @@ RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit
 
 COPY src/ ./src/
 
-FROM node:22-alpine3.23 AS runtime
+FROM node:26-alpine3.23 AS runtime
 
 ENV NODE_ENV=production \
     PORT=3000
 
-# Upgrade OS packages to patched versions, create unprivileged user/group, and remove package managers not needed at runtime
+# Upgrade OS packages to patched versions, create unprivileged user/group, and remove build-time tools/headers not needed at runtime
 RUN apk upgrade --no-cache \
     && addgroup -S appgroup && adduser -S appuser -G appgroup \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
-              /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+              /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+              /usr/local/include
 
 WORKDIR /app
 
