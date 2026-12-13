@@ -48,7 +48,7 @@ GitHub Push (main)
    │     └── Gate Evaluator: scripts/evaluate_security_gate.py (--stage security-scan)
    │
    ▼ [3. Build_And_Container_Scan Stage] — AWS CodeBuild (buildspec/build.yml)
-   │     ├── Multi-stage Docker Build (application/Dockerfile, node:26-alpine3.23)
+   │     ├── Multi-stage Docker Build (application/Dockerfile, node:26-alpine3.24)
    │     ├── Trivy Container Scan (local image BEFORE ECR push)
    │     ├── Gate Evaluator: scripts/evaluate_security_gate.py (--stage container-scan)
    │     └── Push approved image to Amazon ECR (uc08-devsecops-app)
@@ -127,7 +127,7 @@ All thresholds are centrally controlled in [`security/gate-policy.json`](../secu
 ### Docker & Container Hardening Basics
 - **Multi-stage Build (`application/Dockerfile`):**
   1. **`builder` stage:** Installs production dependencies (`npm ci --omit=dev`).
-  2. **`runtime` stage (`node:26-alpine3.23`):** Runs `apk upgrade --no-cache` (patches OS CVEs), removes `npm`/`npx`/`corepack` and `/usr/local/include` (removes unnecessary tools and C headers), creates a non-root user (`appuser`), and copies only `node_modules`, `package.json`, and `src/`.
+  2. **`runtime` stage (`node:26-alpine3.24`):** Runs `apk upgrade --no-cache` (patches OS CVEs), removes `npm`/`npx`/`corepack` and `/usr/local/include` (removes unnecessary tools and C headers), creates a non-root user (`appuser`), and copies only `node_modules`, `package.json`, and `src/`.
 - **Why this matters:** A smaller attack surface, no root execution, and zero package-manager CVEs in production.
 
 ---
@@ -190,7 +190,7 @@ All thresholds are centrally controlled in [`security/gate-policy.json`](../secu
 ### Q4. Explain the container hardening techniques used in `application/Dockerfile`.
 **Answer:**
 1. **Multi-stage build:** Separates `builder` (`npm ci --omit=dev`) from `runtime`.
-2. **Minimal Alpine base (`node:26-alpine3.23`):** Small footprint and supported by Inspector2.
+2. **Minimal Alpine base (`node:26-alpine3.24`):** Small footprint and supported by Inspector2.
 3. **OS patching (`apk upgrade --no-cache`):** Upgrades Alpine packages to patched versions at build time.
 4. **Attack-surface reduction:** Removes `npm`, `npx`, `corepack`, and `/usr/local/include` (C headers) from the runtime image since production only runs `node src/server.js`.
 5. **Non-root user (`USER appuser`):** Prevents container breakout/privilege escalation if the app is compromised.
