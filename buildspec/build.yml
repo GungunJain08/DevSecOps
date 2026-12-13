@@ -21,7 +21,7 @@ phases:
       - echo "=== Preparing ECR Repository & Image Tags ==="
       - IMAGE_TAG=$(echo "${CODEBUILD_RESOLVED_SOURCE_VERSION:-local}" | cut -c 1-12)
       - IMAGE_URI="${ECR_REPOSITORY_URI}:${IMAGE_TAG}"
-      - echo "Target image URI: ${IMAGE_URI}"
+      - 'echo "Target image URI: ${IMAGE_URI}"'
 
   build:
     commands:
