@@ -13,8 +13,10 @@ FROM node:22-alpine AS runtime
 ENV NODE_ENV=production \
     PORT=3000
 
-# Create unprivileged user and group
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+# Create unprivileged user and group, and remove package managers not needed at runtime
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+              /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 WORKDIR /app
 
