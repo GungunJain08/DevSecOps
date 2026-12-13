@@ -13,8 +13,9 @@ FROM node:22-alpine3.22 AS runtime
 ENV NODE_ENV=production \
     PORT=3000
 
-# Create unprivileged user and group, and remove package managers not needed at runtime
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup \
+# Upgrade OS packages to patched versions, create unprivileged user/group, and remove package managers not needed at runtime
+RUN apk upgrade --no-cache \
+    && addgroup -S appgroup && adduser -S appuser -G appgroup \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
               /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
