@@ -70,3 +70,4 @@ artifacts:
     - reports/**/*
     - security/**/*
     - scripts/**/*
+    - buildspec/**/*
