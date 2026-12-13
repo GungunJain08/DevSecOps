@@ -2,7 +2,7 @@ version: 0.2
 
 env:
   variables:
-    TRIVY_VERSION: "0.59.1"
+    TRIVY_VERSION: "0.77.0"
     REPORT_DIR: "reports"
 
 phases:
@@ -12,7 +12,7 @@ phases:
     commands:
       - echo "=== Installing Trivy Container Scanner ==="
       - mkdir -p "$REPORT_DIR"
-      - curl -sSL "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" -o /tmp/trivy.tar.gz
+      - curl -sSLf "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" -o /tmp/trivy.tar.gz
       - tar -xzf /tmp/trivy.tar.gz -C /usr/local/bin trivy
       - chmod +x /usr/local/bin/trivy
 
