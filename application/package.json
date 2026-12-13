@@ -4,7 +4,7 @@
   "description": "UC08 DevSecOps Sample Node.js + Express + MySQL Application with AWS Secrets Manager integration",
   "main": "src/server.js",
   "scripts": {
-    "start": "node src/server.js",
+    "start": "node init && node src/server.js",
     "test": "node --test tests/app.test.js",
     "audit:gate": "npm audit --audit-level=high"
   },
