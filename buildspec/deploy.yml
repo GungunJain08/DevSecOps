@@ -1,0 +1,46 @@
+version: 0.2
+
+phases:
+  pre_build:
+    commands:
+      - echo "=== Verifying Inspector Gate Approval ==="
+      - test -f inspector-gate-passed.flag
+      - test -f imagedefinitions.json
+      - cat imagedefinitions.json
+
+  build:
+    commands:
+      - echo "=== Deploying Approved Image to ECS Fargate ==="
+      - |
+        IMAGE_URI=$(python3 -c 'import json; print(json.load(open("imagedefinitions.json"))[0]["imageUri"])')
+        CURRENT_TD_ARN=$(aws ecs describe-services --cluster "$ECS_CLUSTER_NAME" --services "$ECS_SERVICE_NAME" --query 'services[0].taskDefinition' --output text)
+        echo "Current Task Definition: $CURRENT_TD_ARN"
+        echo "Deploying Image URI: $IMAGE_URI"
+
+        aws ecs describe-task-definition --task-definition "$CURRENT_TD_ARN" --query 'taskDefinition' > td.json
+        python3 -c '
+        import json, sys
+        td = json.load(open("td.json"))
+        for key in ["taskDefinitionArn", "revision", "status", "requiresAttributes", "compatibilities", "registeredAt", "registeredBy"]:
+            td.pop(key, None)
+        for c in td["containerDefinitions"]:
+            if c["name"] == sys.argv[1]:
+                c["image"] = sys.argv[2]
+        json.dump(td, open("new-td.json", "w"), indent=2)
+        ' "$CONTAINER_NAME" "$IMAGE_URI"
+
+        NEW_TD_ARN=$(aws ecs register-task-definition --cli-input-json file://new-td.json --query 'taskDefinition.taskDefinitionArn' --output text)
+        echo "Registered new Task Definition: $NEW_TD_ARN"
+
+        DESIRED_COUNT=$(aws ecs describe-services --cluster "$ECS_CLUSTER_NAME" --services "$ECS_SERVICE_NAME" --query 'services[0].desiredCount' --output text)
+        if [ "$DESIRED_COUNT" -eq 0 ]; then
+          echo "Note: desiredCount is 0 (cost-saving mode); updating task definition without starting idle tasks."
+          aws ecs update-service --cluster "$ECS_CLUSTER_NAME" --service "$ECS_SERVICE_NAME" --task-definition "$NEW_TD_ARN"
+        else
+          aws ecs update-service --cluster "$ECS_CLUSTER_NAME" --service "$ECS_SERVICE_NAME" --task-definition "$NEW_TD_ARN" --force-new-deployment
+          aws ecs wait services-stable --cluster "$ECS_CLUSTER_NAME" --services "$ECS_SERVICE_NAME"
+        fi
+
+  post_build:
+    commands:
+      - echo "=== Deployment Completed Successfully ==="

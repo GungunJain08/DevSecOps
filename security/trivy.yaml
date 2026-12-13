@@ -1,0 +1,17 @@
+# Trivy container image security policy
+# Fails the build if any HIGH or CRITICAL vulnerability is discovered
+severity:
+  - HIGH
+  - CRITICAL
+
+exit-code: 1
+ignore-unfixed: false
+format: json
+pkg:
+  types:
+    - os
+    - library
+vulnerability:
+  type:
+    - os
+    - library

@@ -1,0 +1,11 @@
+# INTENTIONALLY VULNERABLE DOCKERFILE FOR SCENARIO 3 VIVA DEMO ONLY
+# Uses end-of-life Debian Buster + Node 14 and runs as root
+FROM node:14-buster
+
+WORKDIR /app
+COPY package*.json ./
+RUN npm install --omit=dev
+COPY src/ ./src/
+
+EXPOSE 3000
+CMD ["node", "src/server.js"]

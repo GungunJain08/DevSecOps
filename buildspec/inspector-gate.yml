@@ -1,0 +1,39 @@
+version: 0.2
+
+env:
+  variables:
+    REPORT_DIR: "reports"
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+    commands:
+      - mkdir -p "$REPORT_DIR"
+
+  build:
+    commands:
+      - echo "=== Running Synchronous Amazon Inspector v2 Deployment Gate ==="
+      - cat image-metadata.json
+      - |
+        python3 scripts/inspector_gate.py \
+          --metadata image-metadata.json \
+          --policy security/gate-policy.json \
+          --output "$REPORT_DIR/inspector-report.json"
+      - echo "Amazon Inspector gate PASSED. Writing approval marker."
+      - touch inspector-gate-passed.flag
+
+  post_build:
+    commands:
+      - |
+        if [ -n "$REPORTS_BUCKET" ] && [ -n "$KMS_KEY_ARN" ]; then
+          aws s3 cp "$REPORT_DIR/inspector-report.json" "s3://${REPORTS_BUCKET}/executions/${CODEBUILD_BUILD_ID}/inspector-report.json" \
+            --sse aws:kms --sse-kms-key-id "$KMS_KEY_ARN" || true
+        fi
+
+artifacts:
+  files:
+    - imagedefinitions.json
+    - image-metadata.json
+    - inspector-gate-passed.flag
+    - reports/**/*

@@ -1,0 +1,26 @@
+title = "UC08 DevSecOps Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "mysql-connection-string-password"
+description = "Detects MySQL connection strings with embedded passwords"
+regex = '''mysql:\/\/[a-zA-Z0-9_.-]+:[^@\s]+@[a-zA-Z0-9_.-]+'''
+tags = ["database", "credential", "mysql"]
+
+[[rules]]
+id = "hardcoded-db-password-assignment"
+description = "Detects hardcoded DB_PASSWORD or database password variables"
+regex = '''(?i)(db_password|mysql_password|database_password)\s*[:=]\s*["'][^"'\$\{]{6,}["']'''
+tags = ["database", "password", "secret"]
+
+[allowlist]
+description = "Exclude documentation, attack scenario templates, and generated sample reports"
+paths = [
+  '''^scenarios/''',
+  '''^reports/''',
+  '''^docs/''',
+  '''^visual/''',
+  '''^README\.md$'''
+]

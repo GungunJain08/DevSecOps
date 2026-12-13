@@ -1,0 +1,40 @@
+{
+  "policyVersion": "1.0.0",
+  "project": "uc08-devsecops-pipeline",
+  "gates": {
+    "gitleaks": {
+      "enabled": true,
+      "maxSecretsAllowed": 0,
+      "blockOnViolation": true
+    },
+    "bandit": {
+      "enabled": true,
+      "failOnSeverities": ["HIGH"],
+      "maxHighAllowed": 0,
+      "maxMediumAllowed": 5,
+      "blockOnViolation": true
+    },
+    "npmAudit": {
+      "enabled": true,
+      "failOnSeverities": ["high", "critical"],
+      "maxCriticalAllowed": 0,
+      "maxHighAllowed": 0,
+      "blockOnViolation": true
+    },
+    "trivy": {
+      "enabled": true,
+      "failOnSeverities": ["HIGH", "CRITICAL"],
+      "maxCriticalAllowed": 0,
+      "maxHighAllowed": 0,
+      "blockOnViolation": true
+    },
+    "amazonInspector": {
+      "enabled": true,
+      "maxCriticalAllowed": 0,
+      "maxHighAllowed": 0,
+      "pollTimeoutSeconds": 300,
+      "pollIntervalSeconds": 15,
+      "blockOnViolation": true
+    }
+  }
+}

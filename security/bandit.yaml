@@ -1,0 +1,13 @@
+# Bandit SAST configuration for Python security scanning
+exclude_dirs:
+  - .git
+  - node_modules
+  - reports
+  - scenarios
+  - visual
+  - .venv
+  - venv
+
+# Enforce high/medium confidence and fail on high-severity findings in gate script
+skips: []
+tests: []

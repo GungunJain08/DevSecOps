@@ -1,0 +1,9 @@
+# Copy this file to terraform.tfvars and fill in your GitHub repository!
+project_name           = "uc08-devsecops"
+aws_region             = "us-east-1"
+github_repo            = "YOUR_GITHUB_USERNAME/uc08-devsecops-pipeline"
+github_branch          = "main"
+enable_inspector       = true
+enable_secret_rotation = true
+ecs_desired_count      = 0
+alert_email            = ""

@@ -1,0 +1,72 @@
+version: 0.2
+
+env:
+  variables:
+    TRIVY_VERSION: "0.59.1"
+    REPORT_DIR: "reports"
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+    commands:
+      - echo "=== Installing Trivy Container Scanner ==="
+      - mkdir -p "$REPORT_DIR"
+      - curl -sSL "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" -o /tmp/trivy.tar.gz
+      - tar -xzf /tmp/trivy.tar.gz -C /usr/local/bin trivy
+      - chmod +x /usr/local/bin/trivy
+
+  pre_build:
+    commands:
+      - echo "=== Preparing ECR Repository & Image Tags ==="
+      - IMAGE_TAG=$(echo "${CODEBUILD_RESOLVED_SOURCE_VERSION:-local}" | cut -c 1-12)
+      - IMAGE_URI="${ECR_REPOSITORY_URI}:${IMAGE_TAG}"
+      - echo "Target image URI: ${IMAGE_URI}"
+
+  build:
+    commands:
+      - echo "=== Building Docker Image ==="
+      - docker build -t "$IMAGE_URI" -t "${ECR_REPOSITORY_URI}:latest" application/
+
+      - echo "=== Scanning Local Docker Image with Trivy BEFORE ECR Push ==="
+      - |
+        set +e
+        trivy image --config security/trivy.yaml --format json --output "$REPORT_DIR/trivy-report.json" "$IMAGE_URI"
+        TRIVY_EXIT=$?
+        trivy image --severity HIGH,CRITICAL --format table "$IMAGE_URI" || true
+        echo "Trivy exit code: $TRIVY_EXIT"
+
+      - echo "=== Enforcing Container Security Gate ==="
+      - python3 scripts/evaluate_security_gate.py --stage container-scan --policy security/gate-policy.json --reports-dir "$REPORT_DIR"
+
+      - echo "=== Trivy Passed! Pushing Approved Image to Amazon ECR ==="
+      - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com"
+      - docker push "$IMAGE_URI"
+      - docker push "${ECR_REPOSITORY_URI}:latest"
+
+      - |
+        IMAGE_DIGEST=$(aws ecr describe-images \
+          --repository-name "$ECR_REPOSITORY_NAME" \
+          --image-ids "imageTag=${IMAGE_TAG}" \
+          --query 'imageDetails[0].imageDigest' \
+          --output text)
+        printf '[{"name":"%s","imageUri":"%s"}]\n' "$CONTAINER_NAME" "$IMAGE_URI" > imagedefinitions.json
+        printf '{"repositoryName":"%s","imageTag":"%s","imageUri":"%s","imageDigest":"%s"}\n' \
+          "$ECR_REPOSITORY_NAME" "$IMAGE_TAG" "$IMAGE_URI" "$IMAGE_DIGEST" > image-metadata.json
+        cat image-metadata.json
+
+  post_build:
+    commands:
+      - |
+        if [ -n "$REPORTS_BUCKET" ] && [ -n "$KMS_KEY_ARN" ]; then
+          aws s3 cp "$REPORT_DIR/trivy-report.json" "s3://${REPORTS_BUCKET}/executions/${CODEBUILD_BUILD_ID}/trivy-report.json" \
+            --sse aws:kms --sse-kms-key-id "$KMS_KEY_ARN" || true
+        fi
+
+artifacts:
+  files:
+    - imagedefinitions.json
+    - image-metadata.json
+    - reports/**/*
+    - security/**/*
+    - scripts/**/*

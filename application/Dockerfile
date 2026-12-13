@@ -1,0 +1,32 @@
+# Hardened multi-stage Dockerfile for UC08 Secure DevSecOps Pipeline
+FROM node:22-alpine AS builder
+
+WORKDIR /build
+
+COPY package.json package-lock.json* ./
+RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit=dev; fi
+
+COPY src/ ./src/
+
+FROM node:22-alpine AS runtime
+
+ENV NODE_ENV=production \
+    PORT=3000
+
+# Create unprivileged user and group
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+
+WORKDIR /app
+
+COPY --from=builder --chown=appuser:appgroup /build/node_modules ./node_modules
+COPY --from=builder --chown=appuser:appgroup /build/package.json ./package.json
+COPY --from=builder --chown=appuser:appgroup /build/src ./src
+
+USER appuser
+
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+
+CMD ["node", "src/server.js"]

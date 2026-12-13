@@ -1,0 +1,65 @@
+version: 0.2
+
+env:
+  variables:
+    GITLEAKS_VERSION: "8.24.2"
+    REPORT_DIR: "reports"
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 22
+      python: 3.12
+    commands:
+      - echo "=== Installing Security Scanners (Bandit & Gitleaks) ==="
+      - mkdir -p "$REPORT_DIR"
+      - python3 -m pip install --quiet --upgrade pip bandit
+      - curl -sSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+      - tar -xzf /tmp/gitleaks.tar.gz -C /usr/local/bin gitleaks
+      - chmod +x /usr/local/bin/gitleaks
+      - cd application && npm ci && cd ..
+
+  pre_build:
+    commands:
+      - echo "=== Running Application Unit Tests ==="
+      - cd application && npm test && cd ..
+
+  build:
+    commands:
+      - echo "=== [1/3] Running Gitleaks Secret Detection ==="
+      - |
+        set +e
+        gitleaks detect --source . --no-git --config security/.gitleaks.toml --report-format json --report-path "$REPORT_DIR/gitleaks-report.json" --exit-code 1
+        GITLEAKS_EXIT=$?
+        echo "Gitleaks exit code: $GITLEAKS_EXIT"
+
+      - echo "=== [2/3] Running Bandit SAST on Python Code ==="
+      - |
+        bandit -r application/src/python -c security/bandit.yaml -f json -o "$REPORT_DIR/bandit-report.json" || true
+        bandit -r application/src/python -c security/bandit.yaml -f txt || true
+
+      - echo "=== [3/3] Running npm audit SCA on Node.js Dependencies ==="
+      - |
+        cd application
+        npm audit --json > "../$REPORT_DIR/npm-audit-report.json" || true
+        cd ..
+
+      - echo "=== Evaluating Security Gate Policy ==="
+      - python3 scripts/evaluate_security_gate.py --stage security-scan --policy security/gate-policy.json --reports-dir "$REPORT_DIR"
+
+  post_build:
+    commands:
+      - |
+        if [ -n "$REPORTS_BUCKET" ] && [ -n "$KMS_KEY_ARN" ]; then
+          echo "=== Uploading Encrypted Security Reports to S3 ==="
+          aws s3 cp "$REPORT_DIR/" "s3://${REPORTS_BUCKET}/executions/${CODEBUILD_BUILD_ID}/" \
+            --recursive --sse aws:kms --sse-kms-key-id "$KMS_KEY_ARN"
+        fi
+
+artifacts:
+  files:
+    - reports/**/*
+    - application/**/*
+    - security/**/*
+    - scripts/**/*
+    - buildspec/**/*

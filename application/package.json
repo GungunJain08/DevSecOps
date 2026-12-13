@@ -1,0 +1,21 @@
+{
+  "name": "uc08-devsecops-sample-app",
+  "version": "1.0.0",
+  "description": "UC08 DevSecOps Sample Node.js + Express + MySQL Application with AWS Secrets Manager integration",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test tests/app.test.js",
+    "audit:gate": "npm audit --audit-level=high"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@aws-sdk/client-secrets-manager": "^3.750.0",
+    "express": "^4.21.2",
+    "helmet": "^8.1.0",
+    "mysql2": "^3.12.0"
+  },
+  "license": "MIT"
+}

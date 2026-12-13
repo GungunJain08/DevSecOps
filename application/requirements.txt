@@ -1,0 +1,2 @@
+# Minimal Python tooling dependencies (application core runs on Node.js)
+# Bandit and pytest are installed in CI/dev environments via requirements-dev or CI buildspec.

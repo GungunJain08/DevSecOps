@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UC08 – AWS DevSecOps Pipeline Visual Architecture & Viva Simulator</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131a2e;
+      --panel-2: #1a2340;
+      --border: #2a365f;
+      --text: #e6ecff;
+      --muted: #98a6d4;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.15);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.15);
+      --slate: #64748b;
+      --purple: #a78bfa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #162247 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    header {
+      padding: 24px 32px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 16, 32, 0.85);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-bottom: 6px;
+    }
+
+    h1 { font-size: 22px; font-weight: 700; }
+    .subtitle { color: var(--muted); font-size: 14px; }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 9px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.18s ease;
+    }
+
+    .tab-btn:hover { border-color: var(--accent); color: var(--text); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #0284c7, #6366f1);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 28px 24px 60px;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* Pipeline Flow */
+    .scenario-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .scenario-btn {
+      text-align: left;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .scenario-btn:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .scenario-btn.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22); }
+
+    .scenario-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-bottom: 6px;
+    }
+    .tag-blocked { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.35); }
+    .tag-passed { background: var(--green-bg); color: var(--green); border: 1px solid rgba(34, 197, 94, 0.35); }
+
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(180px, 1fr));
+      gap: 14px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+
+    @media (max-width: 1024px) {
+      .pipeline-grid { grid-template-columns: 1fr; }
+    }
+
+    .stage {
+      background: var(--panel-2);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 15px;
+      position: relative;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    .stage:hover { border-color: var(--accent); }
+    .stage.pass { border-color: var(--green); background: linear-gradient(180deg, rgba(34,197,94,0.12), var(--panel-2)); }
+    .stage.fail { border-color: var(--red); background: linear-gradient(180deg, rgba(239,68,68,0.16), var(--panel-2)); }
+    .stage.skip { opacity: 0.52; border-style: dashed; }
+
+    .stage-num { font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .stage-name { font-size: 15px; font-weight: 700; margin: 4px 0 8px; }
+
+    .status-pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .pill-pass { background: var(--green-bg); color: var(--green); }
+    .pill-fail { background: var(--red-bg); color: var(--red); }
+    .pill-skip { background: rgba(100,116,139,0.2); color: #cbd5e1; }
+
+    .tool-chip {
+      display: inline-block;
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border);
+      margin: 2px 3px 2px 0;
+      color: var(--muted);
+    }
+
+    .split-2 {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 18px;
+      margin-top: 18px;
+    }
+    @media (max-width: 900px) { .split-2 { grid-template-columns: 1fr; } }
+
+    pre.terminal {
+      background: #060913;
+      border: 1px solid #222c4a;
+      border-radius: 10px;
+      padding: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      color: #dbeafe;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      line-height: 1.55;
+    }
+
+    .support-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .support-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .support-box h4 { font-size: 14px; color: var(--accent); margin-bottom: 6px; }
+    .support-box p { font-size: 12.5px; color: var(--muted); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    th { color: var(--accent); font-weight: 700; background: var(--panel-2); }
+    .allow { color: var(--green); font-weight: 700; }
+    .deny { color: var(--red); font-weight: 700; }
+
+    .metric-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .metric-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .metric-val { font-size: 24px; font-weight: 800; margin-top: 4px; }
+    .metric-lbl { font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <span class="badge">UC08 · UNIT 5 · CO5 · AWS DEVSECOPS</span>
+      <h1>Secure CI/CD Pipeline &amp; Secret Management Visualizer</h1>
+      <p class="subtitle">Terraform + GitHub + CodePipeline + Bandit + npm audit + Gitleaks + Trivy + Amazon Inspector Gate + Secrets Manager + KMS + ECS Fargate</p>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('pipeline', this)">Pipeline &amp; Viva Scenarios</button>
+      <button class="tab-btn" onclick="switchTab('iam', this)">IAM Least-Privilege Matrix</button>
+      <button class="tab-btn" onclick="switchTab('compare', this)">Before vs. After</button>
+      <button class="tab-btn" onclick="switchTab('cost', this)">AWS Cost &amp; Viva Checklist</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- TAB 1: PIPELINE & VIVA SCENARIOS -->
+    <section id="tab-pipeline" class="view active">
+      <div class="card">
+        <div class="card-title">
+          <span>1. Select a Viva Demonstration Scenario</span>
+          <span id="alarm-indicator" class="status-pill pill-pass">CloudWatch Alarm: OK</span>
+        </div>
+
+        <div class="scenario-bar">
+          <button class="scenario-btn active" onclick="selectScenario(1, this)">
+            <span class="scenario-tag tag-blocked">SCENARIO 1 · BLOCKED</span>
+            <div><strong>Hardcoded DB Password</strong></div>
+            <div class="subtitle">Gitleaks + Bandit catch committed secret</div>
+          </button>
+          <button class="scenario-btn" onclick="selectScenario(2, this)">
+            <span class="scenario-tag tag-blocked">SCENARIO 2 · BLOCKED</span>
+            <div><strong>Vulnerable Dependency</strong></div>
+            <div class="subtitle">npm audit blocks lodash@4.17.15 CVE</div>
+          </button>
+          <button class="scenario-btn" onclick="selectScenario(3, this)">
+            <span class="scenario-tag tag-blocked">SCENARIO 3 · BLOCKED</span>
+            <div><strong>Vulnerable Docker Image</strong></div>
+            <div class="subtitle">Trivy &amp; Inspector Gate block HIGH/CRITICAL</div>
+          </button>
+          <button class="scenario-btn" onclick="selectScenario(4, this)">
+            <span class="scenario-tag tag-passed">SCENARIO 4 · PASSED</span>
+            <div><strong>Secure Deployment</strong></div>
+            <div class="subtitle">Clean image + Secrets Manager + KMS -> ECS</div>
+          </button>
+        </div>
+
+        <div class="pipeline-grid" id="pipeline-stages"></div>
+
+        <div class="split-2">
+          <div class="card" style="margin-bottom:0; background: var(--panel-2);">
+            <div class="card-title" style="font-size:14px;">
+              <span id="log-title">Simulated Gate Output</span>
+              <span id="gate-verdict" class="status-pill pill-fail">BLOCKED</span>
+            </div>
+            <pre class="terminal" id="terminal-output"></pre>
+          </div>
+          <div class="card" style="margin-bottom:0; background: var(--panel-2);">
+            <div class="card-title" style="font-size:14px;">
+              <span id="detail-title">Stage &amp; Security Control Details</span>
+            </div>
+            <div id="stage-details" style="font-size:13.5px; color:var(--muted);"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>2. Cross-Cutting AWS Security Backbone</span></div>
+        <div class="support-grid">
+          <div class="support-box">
+            <h4>AWS Secrets Manager + Rotation</h4>
+            <p>Stores MySQL credentials (<code>uc08-devsecops/mysql/credentials</code>) with 30-day Lambda rotation. ECS injects credentials at runtime — zero secrets in Git or Docker layers.</p>
+          </div>
+          <div class="support-box">
+            <h4>AWS KMS (Customer Managed Key)</h4>
+            <p>Annual key rotation enabled. Encrypts S3 build artifacts, security scan reports, ECR repository images, Secrets Manager payloads, SNS alerts, and CloudWatch Log Groups.</p>
+          </div>
+          <div class="support-box">
+            <h4>IAM Least Privilege</h4>
+            <p>7 isolated IAM roles. The Security Scan stage cannot push to ECR or deploy to ECS; the Build stage cannot read DB secrets or update ECS services.</p>
+          </div>
+          <div class="support-box">
+            <h4>CloudWatch + SNS Monitoring</h4>
+            <p>Metric filters count every <code>BLOCKED</code> gate event (<code>SecurityGateBlockedCount</code>), firing a CloudWatch Alarm &amp; SNS alert plus a live CloudWatch Security Dashboard.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: IAM LEAST PRIVILEGE MATRIX -->
+    <section id="tab-iam" class="view">
+      <div class="card">
+        <div class="card-title"><span>Stage-by-Stage IAM Least-Privilege Matrix (<code>terraform/modules/iam/main.tf</code>)</span></div>
+        <table>
+          <thead>
+            <tr>
+              <th>IAM Role</th>
+              <th>Pipeline Stage</th>
+              <th>Allowed Actions (Scoped)</th>
+              <th>Explicitly Denied / Not Granted</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>uc08-devsecops-codepipeline-role</code></td>
+              <td>Orchestrator</td>
+              <td class="allow">Use GitHub CodeStar Connection, StartBuild on <code>uc08-devsecops-*</code>, S3 artifacts + KMS</td>
+              <td class="deny">No ECS deploy, no Secrets Manager read, no ECR push</td>
+            </tr>
+            <tr>
+              <td><code>uc08-devsecops-cb-security-scan-role</code></td>
+              <td>Stage 2: Security Scan</td>
+              <td class="allow">CloudWatch Logs (<code>security-scan</code>), S3 artifacts/reports + KMS encrypt</td>
+              <td class="deny">No ECR push, no Inspector, no ECS, no Secrets Manager</td>
+            </tr>
+            <tr>
+              <td><code>uc08-devsecops-cb-build-role</code></td>
+              <td>Stage 3: Build &amp; Trivy</td>
+              <td class="allow">ECR push scoped to <code>uc08-devsecops-app</code> ARN, S3 artifacts/reports + KMS</td>
+              <td class="deny">No ECS deploy, no Secrets Manager read, no IAM PassRole</td>
+            </tr>
+            <tr>
+              <td><code>uc08-devsecops-cb-inspector-gate-role</code></td>
+              <td>Stage 4: Inspector Gate</td>
+              <td class="allow">Read-only <code>inspector2:ListFindings</code>, <code>inspector2:ListCoverage</code>, <code>ecr:DescribeImages</code></td>
+              <td class="deny">No ECR push/delete, no ECS deploy, no Secrets Manager</td>
+            </tr>
+            <tr>
+              <td><code>uc08-devsecops-cb-deploy-role</code></td>
+              <td>Stage 5: Deploy</td>
+              <td class="allow">ECS UpdateService/RegisterTaskDefinition + <code>iam:PassRole</code> scoped to ECS roles only</td>
+              <td class="deny">No Secrets Manager read, no S3 reports write, no ECR push</td>
+            </tr>
+            <tr>
+              <td><code>uc08-devsecops-ecs-exec-role</code></td>
+              <td>ECS Runtime Init</td>
+              <td class="allow">ECR pull scoped repo, <code>secretsmanager:GetSecretValue</code> scoped secret ARN + <code>kms:Decrypt</code></td>
+              <td class="deny">No pipeline/CodeBuild control, no wildcard secret access</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: BEFORE VS AFTER -->
+    <section id="tab-compare" class="view">
+      <div class="card">
+        <div class="card-title"><span>Before vs. After Security Posture Comparison</span></div>
+        <table>
+          <thead>
+            <tr>
+              <th>Security Domain</th>
+              <th>Before (Vulnerable CI/CD)</th>
+              <th>After (UC08 DevSecOps Pipeline)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Secret Management</strong></td>
+              <td class="deny">DB passwords hardcoded in source or <code>.env</code> committed to Git</td>
+              <td class="allow">Gitleaks blocks Git leaks; AWS Secrets Manager + 30-day Lambda rotation injects secrets at runtime</td>
+            </tr>
+            <tr>
+              <td><strong>Python SAST</strong></td>
+              <td class="deny">Unsafe calls like <code>subprocess(..., shell=True)</code> undetected</td>
+              <td class="allow">Bandit enforces 0 HIGH findings via <code>security/bandit.yaml</code></td>
+            </tr>
+            <tr>
+              <td><strong>Node.js Dependencies</strong></td>
+              <td class="deny">Vulnerable npm packages (e.g. <code>lodash@4.17.15</code>) shipped</td>
+              <td class="allow"><code>npm audit</code> gate blocks HIGH &amp; CRITICAL advisories</td>
+            </tr>
+            <tr>
+              <td><strong>Container Scanning</strong></td>
+              <td class="deny">Root-running <code>node:14-buster</code> pushed without CVE checks</td>
+              <td class="allow">Hardened non-root <code>node:22-alpine</code> scanned by Trivy <em>before</em> ECR push</td>
+            </tr>
+            <tr>
+              <td><strong>Amazon Inspector Gate</strong></td>
+              <td class="deny">Async ECR findings ignored by deployment stage</td>
+              <td class="allow"><code>scripts/inspector_gate.py</code> synchronously polls Inspector2 digest findings &amp; blocks deploy</td>
+            </tr>
+            <tr>
+              <td><strong>Encryption &amp; Auditability</strong></td>
+              <td class="deny">Default encryption, scattered logs, no alerting</td>
+              <td class="allow">Customer-managed KMS CMK across S3/ECR/Secrets/Logs + CloudWatch Alarm &amp; SNS</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: COST & VIVA CHECKLIST -->
+    <section id="tab-cost" class="view">
+      <div class="metric-row">
+        <div class="metric-card">
+          <div class="metric-lbl">NAT Gateway / RDS Idle Cost</div>
+          <div class="metric-val" style="color:var(--green);">$0 / mo</div>
+          <div class="subtitle">Default VPC public subnets + Secrets Manager demo mode</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-lbl">KMS CMK + Secrets Manager</div>
+          <div class="metric-val">~$1.40 / mo</div>
+          <div class="subtitle">Prorated daily (~$0.05/day during demo)</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-lbl">CodeBuild (SMALL)</div>
+          <div class="metric-val">$0.005 / min</div>
+          <div class="subtitle">100 free build mins/month on AWS Free Tier</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-lbl">ECS Fargate (0.25vCPU/512MB)</div>
+          <div class="metric-val">~$0.012 / hr</div>
+          <div class="subtitle">Default desired_count=0 until live demo</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Viva Execution &amp; Teardown Checklist</span></div>
+        <pre class="terminal">1. Provision Infrastructure:
+   cd terraform && cp terraform.tfvars.example terraform.tfvars
+   # Edit github_repo = "YOUR_USER/YOUR_REPO"
+   terraform init && terraform plan && terraform apply
+
+2. Authorize GitHub Connection (One-Time):
+   AWS Console -> Developer Tools -> Settings -> Connections -> Update pending connection
+
+3. Run Viva Scenarios 1 -> 2 -> 3 -> 4:
+   - Scenario 1 (Hardcoded Secret):   Blocked in Security_Scan by Gitleaks & Bandit
+   - Scenario 2 (Vulnerable Package): Blocked in Security_Scan by npm audit
+   - Scenario 3 (Vulnerable Image):   Blocked in Build_And_Container_Scan by Trivy (+ Inspector Gate)
+   - Scenario 4 (Clean Code + Image): Passes all 4 gates -> deploys to ECS Fargate
+
+4. Destroy Everything Immediately After Viva to Stop Billing:
+   cd terraform && terraform destroy</pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STAGES = [
+      { id: "source", num: "Stage 1", name: "Source", tools: ["GitHub", "CodeConnections"], file: "terraform/modules/codepipeline/main.tf" },
+      { id: "sec", num: "Stage 2", name: "Security Scan", tools: ["Gitleaks", "Bandit", "npm audit"], file: "buildspec/security-scan.yml" },
+      { id: "build", num: "Stage 3", name: "Build & Trivy", tools: ["Docker", "Trivy", "Amazon ECR"], file: "buildspec/build.yml" },
+      { id: "insp", num: "Stage 4", name: "Inspector Gate", tools: ["Amazon Inspector v2", "inspector_gate.py"], file: "buildspec/inspector-gate.yml" },
+      { id: "deploy", num: "Stage 5", name: "ECS Deploy", tools: ["ECS Fargate", "Secrets Manager", "KMS"], file: "buildspec/deploy.yml" }
+    ];
+
+    const SCENARIOS = {
+      1: {
+        verdict: "BLOCKED",
+        alarm: "ALARM (SecurityGateBlockedCount >= 1)",
+        alarmClass: "pill-fail",
+        statuses: ["pass", "fail", "skip", "skip", "skip"],
+        logTitle: "Stage 2 Log — Hardcoded Secret Detected",
+        terminal:
+`=== [1/3] Running Gitleaks Secret Detection ===
+WRN leaks found: 1
+RuleID:   hardcoded-db-password-assignment
+File:     application/src/config/secrets.js (Line 4)
+
+=== [2/3] Running Bandit SAST on Python Code ===
+>> Issue: [B602:subprocess_popen_with_shell_equals_true]
+   Severity: High   Confidence: High
+   Location: application/src/python/audit_helper.py:18
+
+=== SECURITY GATE EVALUATION SUMMARY ===
+  [BLOCKED] gitleaks   | threshold: <= 0
+  [BLOCKED] bandit     | threshold: HIGH <= 0, MEDIUM <= 5
+  [PASS]    npm_audit  | threshold: CRITICAL <= 0, HIGH <= 0
+Overall Stage Result (security-scan): BLOCKED
+Command did not exit successfully: exit status 1`,
+        details: `<strong>Why it stopped here:</strong> Gitleaks detected the committed MySQL password and Bandit flagged a HIGH-severity shell injection call (<code>B602</code>).<br><br>
+        <strong>Zero blast radius:</strong> Because Stage 2 failed, no Docker image was built, nothing was pushed to ECR, and ECS Fargate kept serving the previous approved task definition.<br><br>
+        <strong>Evidence uploaded:</strong> Encrypted JSON reports saved to S3 via KMS CMK and CloudWatch Metric Filter triggered the SNS alert.`
+      },
+      2: {
+        verdict: "BLOCKED",
+        alarm: "ALARM (SecurityGateBlockedCount >= 1)",
+        alarmClass: "pill-fail",
+        statuses: ["pass", "fail", "skip", "skip", "skip"],
+        logTitle: "Stage 2 Log — Vulnerable npm Package Blocked",
+        terminal:
+`=== [1/3] Gitleaks Secret Detection ===
+INF 0 leaks found.
+
+=== [2/3] Bandit SAST ===
+No issues identified (0 High, 0 Medium).
+
+=== [3/3] Running npm audit SCA on Node.js Dependencies ===
+lodash  <=4.17.20
+Severity: critical - Prototype Pollution in lodash
+
+=== SECURITY GATE EVALUATION SUMMARY ===
+  [PASS]    gitleaks   | threshold: <= 0
+  [PASS]    bandit     | threshold: HIGH <= 0, MEDIUM <= 5
+  [BLOCKED] npm_audit  | threshold: CRITICAL <= 0, HIGH <= 0
+Overall Stage Result (security-scan): BLOCKED
+Command did not exit successfully: exit status 1`,
+        details: `<strong>Why it stopped here:</strong> Introducing <code>lodash@4.17.15</code> triggered CRITICAL prototype pollution advisories in <code>npm audit</code>.<br><br>
+        <strong>Policy enforced:</strong> <code>security/gate-policy.json</code> sets <code>maxCriticalAllowed: 0</code> and <code>maxHighAllowed: 0</code>.<br><br>
+        <strong>Remediation:</strong> Remove or upgrade the vulnerable dependency before re-pushing.`
+      },
+      3: {
+        verdict: "BLOCKED",
+        alarm: "ALARM (SecurityGateBlockedCount >= 1)",
+        alarmClass: "pill-fail",
+        statuses: ["pass", "pass", "fail", "skip", "skip"],
+        logTitle: "Stage 3 Log — Vulnerable Container Image Blocked",
+        terminal:
+`=== Building Docker Image (node:14-buster) ===
+Successfully built image uc08-devsecops-app:9f3a1c2d
+
+=== Scanning Local Docker Image with Trivy BEFORE ECR Push ===
+Total: 84 (HIGH: 61, CRITICAL: 23)
+  CVE-2023-0286  openssl  CRITICAL  Fixed: 1.1.1t-0+deb11u1
+  CVE-2022-37434 zlib1g   CRITICAL  Fixed: 1:1.2.11.dfsg-2+deb11u2
+
+=== Enforcing Container Security Gate ===
+  [BLOCKED] trivy      | threshold: CRITICAL <= 0, HIGH <= 0
+Overall Stage Result (container-scan): BLOCKED
+ECR Push ABORTED — vulnerable image never entered Amazon ECR!
+
+(Defense-in-Depth: Even if pushed directly, Stage 4 Amazon Inspector Gate
+ polls inspector2 list-findings and blocks ECS deploy on HIGH/CRITICAL > 0.)`,
+        details: `<strong>Defense-in-depth container security:</strong><br>
+        1. <strong>Shift-Left Gate (Trivy):</strong> Scans the freshly built Docker image locally in CodeBuild and blocks <code>docker push</code> if any HIGH/CRITICAL CVE exists.<br><br>
+        2. <strong>Synchronous Registry Gate (Amazon Inspector v2):</strong> <code>scripts/inspector_gate.py</code> polls Inspector2 for the exact ECR image digest and blocks deployment until scan status is <code>ACTIVE</code> and HIGH/CRITICAL == 0.`
+      },
+      4: {
+        verdict: "PASSED",
+        alarm: "OK (0 Violations)",
+        alarmClass: "pill-pass",
+        statuses: ["pass", "pass", "pass", "pass", "pass"],
+        logTitle: "Stages 1–5 Log — Approved Image Deployed to ECS Fargate",
+        terminal:
+`=== Stage 2 (Security Scan) ===
+  [PASS] gitleaks (0) | [PASS] bandit (0 HIGH) | [PASS] npm_audit (0 HIGH/CRITICAL)
+
+=== Stage 3 (Build & Trivy) ===
+  node:22-alpine (non-root appuser): CRITICAL=0, HIGH=0 -> Pushed to ECR!
+
+=== Stage 4 (Amazon Inspector Gate) ===
+  Image: uc08-devsecops-app@sha256:7c4b9e...
+  Coverage Status: ACTIVE
+  Findings: CRITICAL=0, HIGH=0, MEDIUM=0, LOW=0
+  Result: PASSED -> Wrote inspector-gate-passed.flag
+
+=== Stage 5 (Deploy to ECS Fargate) ===
+  Injecting DB credentials from AWS Secrets Manager (KMS CMK decrypted)
+  Updated service uc08-devsecops-service -> Deployment Completed Successfully`,
+        details: `<strong>End-to-End Secure Delivery Achieved:</strong><br>
+        • All 4 scanners + Amazon Inspector Gate passed with 0 policy violations.<br>
+        • Container runs as unprivileged <code>appuser</code> on <code>node:22-alpine</code>.<br>
+        • MySQL credentials are injected at container startup from <strong>AWS Secrets Manager</strong> decrypted by <strong>AWS KMS</strong>.<br>
+        • All reports and pipeline artifacts are stored in KMS-encrypted S3 buckets.`
+      }
+    };
+
+    let currentScenario = 1;
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + tabId).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function selectScenario(num, btn) {
+      currentScenario = num;
+      document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderPipeline();
+    }
+
+    function renderPipeline() {
+      const data = SCENARIOS[currentScenario];
+      const container = document.getElementById('pipeline-stages');
+      container.innerHTML = '';
+
+      STAGES.forEach((st, idx) => {
+        const state = data.statuses[idx];
+        const label = state === 'pass' ? 'PASSED' : state === 'fail' ? 'BLOCKED' : 'SKIPPED';
+        const pill = state === 'pass' ? 'pill-pass' : state === 'fail' ? 'pill-fail' : 'pill-skip';
+
+        const el = document.createElement('div');
+        el.className = `stage ${state}`;
+        el.innerHTML = `
+          <div class="stage-num">${st.num}</div>
+          <div class="stage-name">${st.name}</div>
+          <span class="status-pill ${pill}">${label}</span>
+          <div>${st.tools.map(t => `<span class="tool-chip">${t}</span>`).join('')}</div>
+          <div style="margin-top:10px;font-size:11px;color:var(--muted);"><code>${st.file}</code></div>
+        `;
+        container.appendChild(el);
+      });
+
+      document.getElementById('log-title').textContent = data.logTitle;
+      document.getElementById('terminal-output').textContent = data.terminal;
+      document.getElementById('stage-details').innerHTML = data.details;
+
+      const verdictEl = document.getElementById('gate-verdict');
+      verdictEl.textContent = data.verdict;
+      verdictEl.className = 'status-pill ' + (data.verdict === 'PASSED' ? 'pill-pass' : 'pill-fail');
+
+      const alarmEl = document.getElementById('alarm-indicator');
+      alarmEl.textContent = 'CloudWatch Alarm: ' + data.alarm;
+      alarmEl.className = 'status-pill ' + data.alarmClass;
+    }
+
+    renderPipeline();
+  </script>
+</body>
+</html>
