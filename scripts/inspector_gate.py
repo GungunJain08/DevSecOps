@@ -53,6 +53,8 @@ def wait_for_inspector_scan(repo_name: str, image_digest: str, timeout_s: int, i
                     print(f"Inspector coverage for {image_digest}: status={status_code} ({reason})")
                     if status_code == "ACTIVE":
                         return "ACTIVE"
+                    if status_code == "INACTIVE" and reason == "SCAN_FREQUENCY_SCAN_ON_PUSH" and item.get("lastScannedAt"):
+                        return "ACTIVE"
                     if status_code == "INACTIVE" and reason in ("UNSUPPORTED_OS", "UNSUPPORTED_IMAGE"):
                         return f"INACTIVE:{reason}"
         except RuntimeError as exc:
