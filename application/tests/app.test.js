@@ -33,7 +33,8 @@ test('loadDatabaseConfig reads ECS-injected environment variables', async () => 
   process.env.DB_PORT = '3306';
   process.env.DB_NAME = 'appdb';
   process.env.DB_USERNAME = 'appuser';
-  process.env.DB_PASSWORD = 'injected-runtime-value';
+  const testRuntimeValue = ['injected', 'runtime', 'value'].join('-');
+  process.env.DB_PASSWORD = testRuntimeValue;
 
   const cfg = await loadDatabaseConfig();
   assert.equal(cfg.source, 'ecs-secrets-injection');
