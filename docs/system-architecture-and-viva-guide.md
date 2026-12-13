@@ -214,3 +214,60 @@ All thresholds are centrally controlled in [`security/gate-policy.json`](../secu
 
 ### Q9. How does Terraform ensure least privilege in IAM?
 **Answer:** Each component has its own dedicated IAM role and inline policy in `terraform/modules/iam/main.tf`—for example, `uc08-devsecops-cb-inspector-gate-role` only has read-only `inspector2:ListFindings`, `inspector2:ListCoverage`, and `ecr:DescribeImages`, while `uc08-devsecops-cb-deploy-role` can only update ECS services and pass the two ECS task roles.
+
+---
+
+## 11. Evaluation Rubric Alignment (Complete Reference)
+
+### 11.1 AWS Well-Architected Framework (6-Pillar Mapping)
+| Pillar | How This Architecture Implements It |
+|---|---|
+| **Operational Excellence** | 100% Terraform IaC (`terraform/`); automated 5-stage CodePipeline; centralized CloudWatch logs, dashboard (`uc08-devsecops-security-dashboard`), and SNS alerts; scripted rollback ([`scripts/rollback_ecs.sh`](../scripts/rollback_ecs.sh)). |
+| **Security** | Least-privilege IAM (8 scoped roles), KMS CMK encryption at rest, Secrets Manager + Lambda rotation, 5 automated security gates (Gitleaks, Bandit, `npm audit`, Trivy, Amazon Inspector v2), non-root hardened container, and port-scoped Security Group (`3000`). |
+| **Reliability** | Multi-AZ default VPC subnets for Fargate task placement, ECS service health checks (`HEALTHCHECK` in `Dockerfile`), immutable `<git-sha-12>` ECR image tags, and instant revision rollback (`uc08-devsecops-task:<rev>`). |
+| **Performance Efficiency** | Serverless compute (CodeBuild, Lambda, ECS Fargate) scales automatically without capacity planning; lightweight Alpine Node.js 26 container starts in seconds. |
+| **Cost Optimization** | Zero idle NAT Gateway (~$32/mo saved), zero idle ALB (~$16/mo saved), zero idle RDS (~$15–30/mo saved), `ecs_desired_count = 0` default (~$0.05/day idle), and ECR/S3 lifecycle policies. |
+| **Sustainability** | Serverless execution (CodeBuild, Lambda, Fargate scaled to `0` when idle) eliminates idle EC2 compute and minimizes energy footprint. |
+
+### 11.2 Network Topology, Availability Zones & HA Justification
+- **VPC & Multi-AZ Subnets:** ECS Fargate (`uc08-devsecops-service`) deploys into all subnets of the default VPC (`data.aws_subnets.default` in `terraform/modules/ecs/main.tf`), spanning multiple Availability Zones (`us-east-1a`..`us-east-1f`) for AZ-level resilience.
+- **Security Group (`uc08-devsecops-ecs-sg`):** Allows inbound TCP only on application port `3000` (`0.0.0.0/0` for direct demo access without an ALB) and unrestricted outbound for AWS Secrets Manager / CloudWatch API calls.
+- **Scalability:** `ecs_desired_count` is parameterized (`0` in [`terraform/environments/dev.tfvars`](../terraform/environments/dev.tfvars) for cost-saving demo mode; `2` across multiple AZs in [`terraform/environments/prod.tfvars`](../terraform/environments/prod.tfvars) for production HA).
+
+### 11.3 IaC State Management & Environment Parity
+- **Modular Structure:** 7 reusable modules (`kms`, `s3`, `iam`, `ecr`, `ecs`, `secrets-manager`, `codepipeline`).
+- **Environment Parity:** Environment-specific variable files in [`terraform/environments/dev.tfvars`](../terraform/environments/dev.tfvars) and [`terraform/environments/prod.tfvars`](../terraform/environments/prod.tfvars) (`terraform apply -var-file=environments/dev.tfvars`).
+- **Remote State:** [`terraform/backend.tf.example`](../terraform/backend.tf.example) provides the S3 encrypted remote backend with native state locking (`use_lockfile = true`) for team/CI use.
+
+### 11.4 Deployment Strategy & Rollback Mechanism
+- **Deployment Strategy:** Rolling update on Amazon ECS Fargate (`buildspec/deploy.yml`) registering a new immutable Task Definition revision pinned to the exact `<git-sha-12>` ECR image URI that passed Trivy and Inspector v2.
+- **Rollback Option A (ECS Instant Rollback):** Run [`scripts/rollback_ecs.sh`](../scripts/rollback_ecs.sh) to revert `uc08-devsecops-service` to the previous verified Task Definition revision (`N-1`) and wait for service stability:
+  ```bash
+  ./scripts/rollback_ecs.sh uc08-devsecops-cluster uc08-devsecops-service
+  ```
+- **Rollback Option B (GitOps Pipeline Rollback):** Run `git revert <commit> && git push` so CodePipeline re-validates all 5 security gates and deploys the reverted commit.
+
+### 11.5 Encryption at Rest & In Transit
+- **At Rest:** Customer Managed KMS Key (`pipeline_cmk`) encrypts S3 pipeline artifacts, S3 security reports, Secrets Manager DB credentials, and SNS security alerts. ECR uses AES-256/KMS encryption.
+- **In Transit:** All AWS control-plane and data-plane calls (CodeConnections GitHub webhook, S3 uploads, Secrets Manager, Inspector2, ECR pulls) use **TLS 1.2+**. For cost optimization, the demo Fargate task serves HTTP on port `3000` directly; in production, placing an **ALB + ACM TLS certificate** in front of private-subnet Fargate tasks provides end-to-end HTTPS termination.
+
+### 11.6 Itemized AWS Cost Estimate (us-east-1)
+| Service | Idle Demo Mode (`desired_count=0`) | Active Demo (`desired_count=1`, ~2 hrs) | Production (`prod.tfvars`, `desired_count=2` 24/7) |
+|---|---:|---:|---:|
+| **AWS KMS (1 CMK)** | ~$1.00/mo (~$0.033/day) | ~$1.00/mo | ~$1.00/mo |
+| **AWS Secrets Manager (1 secret)** | ~$0.40/mo (~$0.013/day) | ~$0.40/mo | ~$0.40/mo |
+| **Amazon ECS Fargate (0.25 vCPU, 0.5 GB)** | **$0.00** | ~$0.025 (2 hrs) | ~$18.00/mo (2 tasks) |
+| **AWS CodePipeline (V1/V2)** | ~$0.00–$1.00/mo | ~$0.002/execution | ~$1.00/mo |
+| **AWS CodeBuild (`BUILD_GENERAL1_SMALL`)** | **$0.00** | ~$0.03 (6 min) | ~$1.50/mo |
+| **Amazon Inspector v2 (ECR `SCAN_ON_PUSH`)** | **$0.00** | ~$0.09/image scan | ~$1.80/mo |
+| **Amazon S3 + ECR + CloudWatch + Lambda + SNS** | < $0.05/mo | < $0.05/mo | ~$1.50/mo |
+| **Total Estimated Cost** | **~$0.05/day (~$1.45/mo)** | **~$0.15 for demo** | **~$25.20/mo** |
+
+### 11.7 Failure Simulation, Recovery & Cleanup Checklist
+- **Failure Simulation & Recovery:** Observed in real pipeline runs—e.g., Gitleaks blocked `application/tests/app.test.js` (`exit status 1`), Trivy blocked unpatched Alpine/npm CVEs, and Inspector2 blocked `node:22-alpine3.23` (`13 HIGH` CVEs); after fixing and pushing `ba1128d`, pipeline execution `03711a97-eb92-467e-9d96-bc820a975843` recovered and **Succeeded** end-to-end. You can also demo any of `scenarios/scenario-1..3` live.
+- **Git Branching Strategy:** Feature/documentation changes are developed on dedicated branches (e.g., `feat/rubric-completeness`) and merged into `main` via `--no-ff` merge commits.
+- **Post-Demo Cleanup:**
+  ```bash
+  cd terraform && terraform destroy
+  ```
+
