@@ -1,4 +1,4 @@
-# UC08 – DevSecOps Pipeline with Security Scanning & Secret Management (Unit 5, CO5)
+# AWS DevSecOps Pipeline: Automated Security Scanning & Secret Management
 
 An end-to-end, low-cost, production-style AWS DevSecOps CI/CD pipeline built with **Terraform**, **GitHub**, **AWS CodePipeline**, **AWS CodeBuild**, **Amazon ECR**, **Amazon Inspector v2**, **AWS Secrets Manager**, **AWS KMS**, **IAM**, **Amazon S3**, **CloudWatch**, and **Amazon ECS Fargate**.
 
