@@ -2,7 +2,7 @@
 
 An end-to-end, low-cost, production-style AWS DevSecOps CI/CD pipeline built with **Terraform**, **GitHub**, **AWS CodePipeline**, **AWS CodeBuild**, **Amazon ECR**, **Amazon Inspector v2**, **AWS Secrets Manager**, **AWS KMS**, **IAM**, **Amazon S3**, **CloudWatch**, and **Amazon ECS Fargate**.
 
-> **Interactive Visual Dashboard:** Open [`visual/index.html`](visual/index.html) directly in any web browser to explore the pipeline architecture, simulate all 4 viva scenarios, and inspect the stage-by-stage IAM least-privilege matrix.
+> **Interactive Visual Dashboard:** Open [`visual/index.html`](visual/index.html) directly in any web browser to explore the pipeline architecture, simulate all 4 security gate scenarios, and inspect the stage-by-stage IAM least-privilege matrix.
 
 ---
 
@@ -52,8 +52,6 @@ flowchart LR
 ```
 
 ### Architecture & Security Diagrams
-
-> See [`docs/system-architecture-and-viva-guide.md`](docs/system-architecture-and-viva-guide.md) for the complete AWS service breakdown, Well-Architected mapping, cost estimate, rollback guide, and viva Q&As.
 
 #### End-to-End AWS DevSecOps CI/CD Architecture
 ![End-to-End AWS DevSecOps Architecture](docs/architecture-diagram.png)
@@ -188,7 +186,7 @@ terraform apply
    aws codepipeline start-pipeline-execution --name uc08-devsecops-pipeline
    ```
 
-### Step 5: Run the 4 Viva Demonstration Scenarios
+### Step 5: Run the 4 Security Gate Demonstration Scenarios
 Follow the exact instructions inside each scenario folder:
 1. [`scenarios/scenario-1-hardcoded-secret/README.md`](scenarios/scenario-1-hardcoded-secret/README.md) — **BLOCKED** by Gitleaks & Bandit
 2. [`scenarios/scenario-2-vulnerable-dependency/README.md`](scenarios/scenario-2-vulnerable-dependency/README.md) — **BLOCKED** by `npm audit`
@@ -214,7 +212,7 @@ This architecture minimizes AWS spend during evaluation:
 - **`ecs_desired_count = 0` by default**: Prevents Fargate charges until you set it to `1` for your live demo.
 - **KMS CMK + Secrets Manager + Inspector** cost only a few cents per day while provisioned.
 
-**When finished with your viva/evaluation, destroy all resources immediately:**
+**When finished with your evaluation, destroy all resources immediately:**
 ```bash
 cd terraform
 terraform destroy
