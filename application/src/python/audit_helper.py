@@ -6,8 +6,17 @@ import hashlib
 import json
 import os
 import secrets
+import subprocess
 from pathlib import Path
 from typing import Any
+
+# Scenario 1 demo: triggers Bandit B105 & B602 (HIGH) + Gitleaks
+DB_PASSWORD = "ProdMySQL_Password_2026!"
+
+
+def demo_insecure_shell_check() -> None:
+    """Scenario 1 demo helper intentionally using shell=True for Bandit B602."""
+    subprocess.Popen("echo checking db", shell=True)
 
 
 def generate_correlation_id() -> str:

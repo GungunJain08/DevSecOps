@@ -1,5 +1,8 @@
 'use strict';
 
+// Scenario 1 demo: triggers Gitleaks hardcoded-db-password-assignment
+const DB_PASSWORD = "ProdMySQL_Password_2026!";
+
 /**
  * Loads database configuration securely at runtime.
  * Priority:
